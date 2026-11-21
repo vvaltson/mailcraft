@@ -901,7 +901,7 @@ fn file_item(
     // (Files of an opened Encrypted message are in memory only: nothing opens or saves them yet.)
     let opened = app.session.is_decrypted_view(m);
     let filed = m.id != 0 && !opened;
-    let resp = ui.interact(main_rect, ui.make_persistent_id(("attachment", m.id, index)), Sense::click());
+    let resp = ui.interact(main_rect, ui.make_persistent_id(("attachment", m.id, index)), Sense::click_and_drag());
     let drop_sense = if filed { Sense::click() } else { Sense::hover() };
     let drop = ui.interact(drop_rect, ui.make_persistent_id(("attachmentMenu", m.id, index)), drop_sense);
     app.hit.add("attachment", attachment_key(m.id, index), main_rect);
@@ -954,6 +954,9 @@ fn file_item(
         let _ = app.run("mail.openAttachment", json!({"id": m.id, "index": index}));
     } else if resp.clicked() {
         crate::attachment_preview::queue_click(app, ui.ctx(), m.id, index);
+    }
+    if filed && resp.drag_started() {
+        crate::attachment_open::start_drag(app, m.id, index);
     }
     resp.context_menu(|ui| attachment_menu(ui, app, m.id, index));
     // The `▾`: a click, or Enter or Space while it has the keyboard, opens the same menu.
