@@ -167,6 +167,8 @@ mod ews_sign_in_again_tests;
 pub mod favorites_sync;
 #[cfg(test)]
 mod field_drag_tests;
+#[cfg(test)]
+mod file_drag_tests;
 pub mod files;
 mod find_replace;
 mod folder_properties;
@@ -473,12 +475,12 @@ pub struct Services {
     /// programs and scripts and asked about macros. An error means nothing was opened. Absent in
     /// the browser (the file is downloaded instead) and the tests.
     pub open_file: Option<Box<dyn Fn(&str, &[u8]) -> Result<(), String>>>,
-    /// Desktop: start dragging an attachment out of the window to other programs (the Files
-    /// window, a message being written elsewhere): the host writes it as `open_file` does, under
-    /// the name given, and hands the system a drag of that file. Only called while the owner's
-    /// button is down on the attachment. An error means no drag started. Absent where the host
+    /// Desktop: start dragging files out of the window to other programs (the file manager, a
+    /// message being written elsewhere): the host writes each as `open_file` does, under the name
+    /// given, and hands the system a drag of them. Only called while the owner's button is down
+    /// on an attachment or on messages. An error means no drag started. Absent where the host
     /// can't (the browser, the tests, a platform without it yet).
-    pub drag_file: Option<Box<dyn Fn(&str, &[u8]) -> Result<(), String>>>,
+    pub drag_files: Option<Box<dyn Fn(&[(String, Vec<u8>)]) -> Result<(), String>>>,
     pub attachment_preview: Option<attachment_preview::Host>,
     /// Desktop: list the system's printers and send a PDF to one (File › Print, #32). Absent in
     /// the browser and where the host can't print: the PDF then opens in the system's viewer, or
