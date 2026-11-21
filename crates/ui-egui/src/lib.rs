@@ -481,6 +481,9 @@ pub struct Services {
     /// on an attachment or on messages. An error means no drag started. Absent where the host
     /// can't (the browser, the tests, a platform without it yet).
     pub drag_files: Option<Box<dyn Fn(&[(String, Vec<u8>)]) -> Result<(), String>>>,
+    /// Desktop: whether a path is a file the host wrote for a drag out (or to open). A drag of ours
+    /// let go over the window again is not a file the owner dropped there.
+    pub staged: Option<Box<dyn Fn(&std::path::Path) -> bool>>,
     pub attachment_preview: Option<attachment_preview::Host>,
     /// Desktop: list the system's printers and send a PDF to one (File › Print, #32). Absent in
     /// the browser and where the host can't print: the PDF then opens in the system's viewer, or
@@ -6739,8 +6742,9 @@ impl MailApp {
         }
         #[cfg(not(target_arch = "wasm32"))]
         for f in ctx.input(|i| i.raw.dropped_files.clone()) {
-            // A message dragged out and let go back over the window: its file is gone, nothing to do.
-            if drag_out::is_ours(f.path()) {
+            // A message dragged out and let go back over the window, or our own drag let go over it
+            // again: nothing to do.
+            if drag_out::is_ours(f.path()) || self.services.staged.as_ref().is_some_and(|staged| staged(f.path())) {
                 continue;
             }
             // A file let go over the window is the owner's doing.
@@ -7237,7 +7241,7 @@ impl MailApp {
         agent_gate::show(self, &ctx);
         // While messages are dragged: the pointer for what is under it (#430).
         drag_pointer::apply(&ctx);
-        attachment_open::drag_message_out(self, &ctx);
+        attachment_open::drag_out(self, &ctx);
         self.by_hand = false;
         self.refusal();
         self.google_not_revoked_box();

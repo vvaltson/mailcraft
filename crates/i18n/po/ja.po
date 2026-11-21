@@ -6050,6 +6050,11 @@ msgstr "下書き"
 msgid "Drafts you haven't sent go to your Drafts on the server. Folders and messages that are only on this computer stay on this computer, in a folder called \"Kept from {account}\". Your folders in Favorites stay there."
 msgstr "送信していない下書きは、サーバー上の下書きに移されます。このコンピューターにだけあるフォルダーとメッセージは、「{account}から保持」というフォルダーに入れてこのコンピューターに残ります。お気に入りのフォルダーはそのまま残ります。"
 
+#. interface
+#: crates/ui-egui/src/attachment_open.rs
+msgid "Drag out {n} messages at most at a time"
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -19877,6 +19882,11 @@ msgid "That file isn't a key file: it is empty, or larger than one is."
 msgstr "そのファイルは鍵ファイルではありません。空であるか、鍵ファイルとして扱える大きさを超えています。"
 
 #. interface
+#: crates/ui-egui/src/attachment_open.rs
+msgid "That is more than {mb} MB to drag out at once: save it with Save As instead"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "That is not a domain"
@@ -20657,6 +20667,11 @@ msgstr "ダウンロードが中止されました。"
 #, fuzzy
 msgid "The draft isn't open any more"
 msgstr "下書きはもう開かれていません"
+
+#. interface
+#: crates/ui-egui/src/attachment_open.rs
+msgid "The drag couldn't be started"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -30584,6 +30599,11 @@ msgstr "{name}がこの会議を承諾しました。"
 #, fuzzy
 msgid "{name} answered this invitation."
 msgstr "{name}がこの招待に返答しました。"
+
+#. interface
+#: crates/ui-egui/src/attachment_open.rs
+msgid "{name} can't be dragged out: a file of this kind can carry a program or a script. Save it with Save As"
+msgstr ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ShareLoad.kt
