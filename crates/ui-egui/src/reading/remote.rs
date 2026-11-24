@@ -55,6 +55,9 @@ pub const MAX_MESSAGE_BYTES: usize = 24 * 1024 * 1024;
 pub const MAX_BYTES: usize = 8 * 1024 * 1024;
 /// How many pictures are on their way at a time.
 pub const AT_A_TIME: usize = 4;
+/// The id of the owner's own signature as it is shown ([`crate::signatures::message_of`]): its
+/// pictures on the web are the owner's, and come. No message in the mailbox has it (ids start at 1).
+pub const SIGNATURE: Id = 0;
 /// How long the host is waited on for one picture, in milliseconds (it gives up sooner by itself).
 const PATIENCE_MS: f64 = 60_000.0;
 /// Most senders whose pictures are always downloaded, and most domains.
@@ -367,7 +370,8 @@ pub fn tick(app: &mut MailApp, ctx: &egui::Context) {
     // What was wanted a frame ago is asked for now, if its message may still show it: a say-so
     // that was taken back in between is taken back for these too.
     let waiting = std::mem::take(&mut state.waiting);
-    let allowed = |message: &Id| app.session.mailbox.messages.get(message).is_some_and(|m| access(app, m) == Access::Allowed);
+    let allowed =
+        |message: &Id| *message == SIGNATURE || app.session.mailbox.messages.get(message).is_some_and(|m| access(app, m) == Access::Allowed);
     // A picture of an opened Encrypted message that has been let go of since is not asked for:
     // its address came from what the message opened to, which the switches never stand for.
     let still_opened = |message: &Id, opened: bool| !opened || app.session.decrypted_authenticated(*message).is_some();
