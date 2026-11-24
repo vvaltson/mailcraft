@@ -60,6 +60,9 @@ pub const MAX_MESSAGE_BYTES: usize = 24 * 1024 * 1024;
 pub const MAX_BYTES: usize = 8 * 1024 * 1024;
 /// How many pictures are on their way at a time.
 pub const AT_A_TIME: usize = 4;
+/// The id of the owner's own signature as it is shown ([`crate::signatures::message_of`]): its
+/// pictures on the web are the owner's, and come. No message in the mailbox has it (ids start at 1).
+pub const SIGNATURE: Id = 0;
 /// How long the host is waited on for one picture, in milliseconds (it gives up sooner by itself).
 pub const PATIENCE_MS: f64 = 60_000.0;
 /// How long an account's server that says it is busy is asked for no more pictures, in seconds, when it
@@ -365,7 +368,7 @@ fn by_server<'a>(app: &'a MailApp, m: &Message) -> Option<&'a Account> {
 
 /// Whether this build can download the pictures of `m` at all.
 pub fn available(app: &MailApp, m: &Message) -> bool {
-    if by_server(app, m).is_some() { app.services.jmap_pictures.is_some() } else { app.services.pictures.is_some() }
+    if m.id != SIGNATURE && by_server(app, m).is_some() { app.services.jmap_pictures.is_some() } else { app.services.pictures.is_some() }
 }
 
 /// Ask the host for the picture at `url` of `message`, by the way its account has: the one place an
@@ -374,8 +377,9 @@ pub fn available(app: &MailApp, m: &Message) -> bool {
 /// that asked to be left alone until that is over, nor one that refused the picture itself until a Send/Receive went
 /// well: the host only looks for what it kept.
 fn ask(app: &MailApp, message: Id, url: String, keep: bool, now: f64) -> Option<Answer> {
-    let m = app.session.mailbox.messages.get(&message)?;
-    let Some(account) = by_server(app, m) else { return Some(Answer::Direct(app.services.pictures.as_ref()?(url, keep))) };
+    // (The owner's own signature is in no account: its pictures come directly.)
+    let account = if message == SIGNATURE { None } else { by_server(app, app.session.mailbox.messages.get(&message)?) };
+    let Some(account) = account else { return Some(Answer::Direct(app.services.pictures.as_ref()?(url, keep))) };
     let (session, bearer) = account.jmap.as_ref().map(|server| (server.session.clone(), server.bearer)).unwrap_or_default();
     // (None at hand: the host may have the picture from before, and says what is missing otherwise.)
     let secret = app.jmap_secret(account.id).unwrap_or_default();
@@ -538,7 +542,8 @@ pub fn tick(app: &mut MailApp, ctx: &egui::Context) {
     // What was wanted a frame ago is asked for now, if its message may still show it: a say-so
     // that was taken back in between is taken back for these too.
     let waiting = std::mem::take(&mut app.remote_pictures.waiting);
-    let allowed = |message: &Id| app.session.mailbox.messages.get(message).is_some_and(|m| access(app, m) == Access::Allowed);
+    let allowed =
+        |message: &Id| *message == SIGNATURE || app.session.mailbox.messages.get(message).is_some_and(|m| access(app, m) == Access::Allowed);
     // A picture of an opened Encrypted message that has been let go of since is not asked for:
     // its address came from what the message opened to, which the switches never stand for.
     let still_opened = |message: &Id, opened: bool| !opened || app.session.decrypted_authenticated(*message).is_some();
