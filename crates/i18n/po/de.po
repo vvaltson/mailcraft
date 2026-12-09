@@ -5785,6 +5785,11 @@ msgstr "Entwürfe"
 msgid "Drafts you haven't sent go to your Drafts on the server. Folders and messages that are only on this computer stay on this computer, in a folder called \"Kept from {account}\". Your folders in Favorites stay there."
 msgstr "Nicht gesendete Entwürfe kommen in Ihre Entwürfe auf dem Server. Ordner und Nachrichten, die nur auf diesem Computer liegen, bleiben auf diesem Computer, in einem Ordner namens „Aufbewahrt aus {account}“. Ihre Ordner in den Favoriten bleiben dort."
 
+#. interface
+#: crates/ui-egui/src/attachment_open.rs
+msgid "Drag out {n} messages at most at a time"
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 msgid "Drop Cap"
@@ -18881,6 +18886,11 @@ msgid "That file isn't a key file: it is empty, or larger than one is."
 msgstr "Diese Datei ist keine Schlüsseldatei: Sie ist leer oder größer, als eine Schlüsseldatei sein darf."
 
 #. interface
+#: crates/ui-egui/src/attachment_open.rs
+msgid "That is more than {mb} MB to drag out at once: save it with Save As instead"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "That is not a domain"
@@ -19618,6 +19628,11 @@ msgstr "Der Download wurde abgebrochen."
 #, fuzzy
 msgid "The draft isn't open any more"
 msgstr "Der Entwurf ist nicht mehr geöffnet"
+
+#. interface
+#: crates/ui-egui/src/attachment_open.rs
+msgid "The drag couldn't be started"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -29149,6 +29164,11 @@ msgstr "{name} hat diese Besprechung zugesagt."
 #, fuzzy
 msgid "{name} answered this invitation."
 msgstr "{name} hat diese Einladung beantwortet."
+
+#. interface
+#: crates/ui-egui/src/attachment_open.rs
+msgid "{name} can't be dragged out: a file of this kind can carry a program or a script. Save it with Save As"
+msgstr ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ShareLoad.kt
