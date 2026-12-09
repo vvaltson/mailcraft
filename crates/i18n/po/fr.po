@@ -2652,6 +2652,11 @@ msgid "Bar on the Left"
 msgstr "Barre à gauche"
 
 #. interface
+#: crates/ui-egui/src/dialogs.rs
+msgid "Based on MailCraft, with changes of our own; not made or endorsed by UCS Labs."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/ews_setup.rs
 #, fuzzy
 msgid "Basic (user name and password over a secure connection)"
@@ -9810,12 +9815,6 @@ msgstr "Importance faible"
 #, fuzzy
 msgid "Low on top"
 msgstr "Basse en haut"
-
-#. interface
-#: crates/ui-egui/src/dialogs.rs
-#, fuzzy
-msgid "Made by UCS Labs"
-msgstr "Réalisé par UCS Labs"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -32163,6 +32162,10 @@ msgstr "−Bin"
 #: crates/ui-egui/src/credits.rs
 msgid "−Lines"
 msgstr "−Lignes"
+
+#, fuzzy
+#~ msgid "Made by UCS Labs"
+#~ msgstr "Réalisé par UCS Labs"
 
 #, fuzzy
 #~ msgid "Saving sends nothing itself. MailCraft then reads the servers on its own. Giving an account other servers can't be undone, and nor can anything done before it."
