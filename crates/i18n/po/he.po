@@ -2930,6 +2930,11 @@ msgid "Bar on the Left"
 msgstr "סרגל בצד שמאל"
 
 #. interface
+#: crates/ui-egui/src/dialogs.rs
+msgid "Based on MailCraft, with changes of our own; not made or endorsed by UCS Labs."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/ews_setup.rs
 #, fuzzy
 msgid "Basic (user name and password over a secure connection)"
@@ -10209,12 +10214,6 @@ msgstr "חשיבות נמוכה"
 #, fuzzy
 msgid "Low on top"
 msgstr "חשיבות נמוכה בראש הרשימה"
-
-#. interface
-#: crates/ui-egui/src/dialogs.rs
-#, fuzzy
-msgid "Made by UCS Labs"
-msgstr "נוצר על ידי UCS Labs"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -32505,6 +32504,10 @@ msgstr "−בינארי"
 #, fuzzy
 msgid "−Lines"
 msgstr "−שורות"
+
+#, fuzzy
+#~ msgid "Made by UCS Labs"
+#~ msgstr "נוצר על ידי UCS Labs"
 
 #, fuzzy
 #~ msgid "Automatic replies are kept on the mail server, and MailCraft can set them only for accounts that sign in with Microsoft so far: IMAP has no standard way to set them (Sieve vacation replies may come later)"
