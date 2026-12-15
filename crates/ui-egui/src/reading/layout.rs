@@ -11,9 +11,10 @@
 //! which egui caches from frame to frame.
 //!
 //! Tables: columns get the widths their contents and the source's hints call for, squeezed to the
-//! room there is. A data table is never squeezed below its longest words (the pane scrolls
-//! sideways instead) and never stacked. A layout table whose columns would be too narrow for
-//! what is in them is stacked: its cells one under the other, each as wide as the room. A cell
+//! room there is, their pictures drawn smaller before any text wraps. A data table is never
+//! squeezed below its longest words (the pane scrolls sideways instead) and never stacked. A
+//! layout table whose columns would be too narrow for what is in them is stacked: its cells one
+//! under the other, each as wide as the room. A cell
 //! sits where the source puts it in its row (`valign`, `vertical-align`); where it says nothing, a
 //! row of a layout table whose cells each hold one line has them on its middle.
 //!
@@ -1727,11 +1728,14 @@ struct Columns {
     fixed: Vec<bool>,
     /// The share of the table's width a column asks for, in percent; 0 for none.
     share: Vec<f32>,
+    /// The least a column can have without wrapping a line of its text: for a column of pictures
+    /// alone, its least, as pictures are drawn smaller instead.
+    floor: Vec<f32>,
 }
 
 fn columns(cx: &mut Cx<'_>, table: &Table, grid: &Grid<'_>, depth: usize) -> Columns {
     let n = grid.columns;
-    let mut out = Columns { min: vec![0.0; n], max: vec![0.0; n], fixed: vec![false; n], share: vec![0.0; n] };
+    let mut out = Columns { min: vec![0.0; n], max: vec![0.0; n], fixed: vec![false; n], share: vec![0.0; n], floor: vec![0.0; n] };
     let gap = gaps(table).x;
     let ruled = ruled(table);
     let mut spanning = Vec::new();
@@ -1754,6 +1758,7 @@ fn columns(cx: &mut Cx<'_>, table: &Table, grid: &Grid<'_>, depth: usize) -> Col
             spanning.push((placed.col, placed.cols, min, max));
             continue;
         }
+        let floor = if pictures { min } else { max };
         match placed.cell.width {
             Some(Length::Px(w)) => {
                 max = f32::from(w).max(min);
@@ -1768,9 +1773,10 @@ fn columns(cx: &mut Cx<'_>, table: &Table, grid: &Grid<'_>, depth: usize) -> Col
             }
             None => {}
         }
-        if let (Some(lo), Some(hi)) = (out.min.get_mut(placed.col), out.max.get_mut(placed.col)) {
+        if let (Some(lo), Some(hi), Some(fl)) = (out.min.get_mut(placed.col), out.max.get_mut(placed.col), out.floor.get_mut(placed.col)) {
             *lo = lo.max(min);
             *hi = hi.max(max);
+            *fl = fl.max(floor);
         }
     }
     // The columns a cell spans hold it together: what they lack is shared out among them, among
@@ -1908,8 +1914,19 @@ fn column_widths(cx: &mut Cx<'_>, table: &Table, grid: &Grid<'_>, room: f32, dep
             })
             .collect()
     } else if sum_min <= inner {
-        let stretch = (sum_max - sum_min).max(1e-3);
-        columns.min.iter().zip(&columns.max).map(|(min, max)| min + (inner - sum_min) * (max - min) / stretch).collect()
+        // Short of room, the columns give up first what they can without wrapping a line of text
+        // (a logo beside an address is drawn smaller, the address keeps its lines), and only then
+        // all of them together, down to their least.
+        let floor: Vec<f32> =
+            columns.floor.iter().zip(columns.min.iter().zip(&columns.max)).map(|(floor, (min, max))| floor.max(*min).min(*max)).collect();
+        let sum_floor: f32 = floor.iter().sum();
+        if sum_floor <= inner {
+            let give = (sum_max - sum_floor).max(1e-3);
+            floor.iter().zip(&columns.max).map(|(floor, max)| floor + (inner - sum_floor) * (max - floor) / give).collect()
+        } else {
+            let stretch = (sum_floor - sum_min).max(1e-3);
+            columns.min.iter().zip(&floor).map(|(min, floor)| min + (inner - sum_min) * (floor - min) / stretch).collect()
+        }
     } else {
         columns.min.iter().map(|min| min * inner / sum_min.max(1e-3)).collect()
     };

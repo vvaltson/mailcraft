@@ -4369,6 +4369,7 @@ mod rtl;
 mod save_picture;
 mod shown_text;
 mod spacing;
+mod squeezed_signature;
 mod web_svg;
 mod written_pictures;
 
