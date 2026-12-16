@@ -4360,6 +4360,7 @@ mod by_server;
 mod copy_html;
 mod inline_blocks;
 mod invitation;
+mod own_sent_pictures;
 mod picture_lines;
 mod primary;
 mod remote_bar_why;

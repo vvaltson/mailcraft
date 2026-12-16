@@ -11,7 +11,8 @@
 //! (#891), or the one that downloads them for all mail (both off unless the owner turns them on).
 //! The last four do not hold for what is in Junk E-mail (or under it). A remembered sender or
 //! domain, and a contact, holds only for a message the receiving server vouches for
-//! ([`vouched`]): a `From:` line is anybody's to write, a contact's address too.
+//! ([`vouched`]): a `From:` line is anybody's to write, a contact's address too. Mail the owner
+//! sent, in the Sent Items of the account it is from, needs no server's word ([`vouched_here`]).
 //!
 //! This crate opens no connections and keeps no files. It hands an address to the host
 //! ([`Services::pictures`]) and takes back bytes or a refusal; the host is the one that checks
@@ -41,7 +42,7 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use egui::{Color32, Sense, Stroke, Ui, vec2};
 pub use mailcraft_model::auth_results::vouched;
 use mailcraft_model::auth_results::{domain, sender};
-use mailcraft_model::{Account, Id, Message};
+use mailcraft_model::{Account, FolderKind, Id, Message};
 use serde_json::{Value, json};
 
 use super::Place;
@@ -310,9 +311,20 @@ fn in_junk(app: &MailApp, m: &Message) -> bool {
     app.session.mailbox.in_junk(m.folder)
 }
 
+/// Whether `m`'s sender can be taken at its word: the server vouches for it ([`vouched`]), or it is
+/// mail the owner sent, in the Sent Items of the account whose address it is from. No server
+/// vouches for that (it never came in), and none needs to.
+fn vouched_here(app: &MailApp, m: &Message) -> bool {
+    let mailbox = &app.session.mailbox;
+    let account = mailbox.account(m.account);
+    vouched(account, m)
+        || (mailbox.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Sent)
+            && account.is_some_and(|a| !a.email.trim().is_empty() && a.email.trim().eq_ignore_ascii_case(m.from.email.trim())))
+}
+
 /// Whether a remembered sender or domain stands for `m`'s sender, and the server vouches for it.
 fn remembered_and_vouched(app: &MailApp, m: &Message) -> bool {
-    (sender_remembered(&app.ui, &m.from.email) || domain_remembered(&app.ui, &m.from.email)) && vouched(app.session.mailbox.account(m.account), m)
+    (sender_remembered(&app.ui, &m.from.email) || domain_remembered(&app.ui, &m.from.email)) && vouched_here(app, m)
 }
 
 /// A remembered sender or domain stands for `m`'s sender but nothing vouches for the address.
@@ -320,7 +332,7 @@ fn remembered_unvouched(app: &MailApp, m: &Message) -> bool {
     !in_junk(app, m)
         && !app.ui.download_pictures
         && (sender_remembered(&app.ui, &m.from.email) || domain_remembered(&app.ui, &m.from.email))
-        && !vouched(app.session.mailbox.account(m.account), m)
+        && !vouched_here(app, m)
 }
 
 /// Whether `address` is one of the contacts' own addresses: that address exactly, letter case
@@ -355,7 +367,7 @@ fn contact_sender(app: &MailApp, m: &Message) -> bool {
 
 /// The switch for the contacts' mail stands for `m`'s sender but nothing vouches for the address.
 fn contact_unvouched(app: &MailApp, m: &Message) -> bool {
-    !in_junk(app, m) && !app.ui.download_pictures && contact_sender(app, m) && !vouched(app.session.mailbox.account(m.account), m)
+    !in_junk(app, m) && !app.ui.download_pictures && contact_sender(app, m) && !vouched_here(app, m)
 }
 
 /// The account `m` is in now, when its server stores every message encrypted: that server is asked for
@@ -445,10 +457,8 @@ pub fn access(app: &MailApp, m: &Message) -> Access {
         return if authenticated && app.remote_pictures.asked.contains(&mark(m)) { Access::Allowed } else { Access::Blocked };
     }
     // What lands in Junk E-mail is trusted by nobody's say-so but the owner's, message by message.
-    let trusted = !in_junk(app, m)
-        && (app.ui.download_pictures
-            || remembered_and_vouched(app, m)
-            || (contact_sender(app, m) && vouched(app.session.mailbox.account(m.account), m)));
+    let trusted =
+        !in_junk(app, m) && (app.ui.download_pictures || remembered_and_vouched(app, m) || (contact_sender(app, m) && vouched_here(app, m)));
     if trusted || app.remote_pictures.asked.contains(&mark(m)) { Access::Allowed } else { Access::Blocked }
 }
 
@@ -747,7 +757,7 @@ pub fn line(app: &mut MailApp, ui: &mut Ui, m: &Message, doc: &Doc, access: Acce
             // message, so it is not offered there. Where the server doesn't vouch for the address the option is shown greyed out
             // with the reason, and the domain's is left out (#1347).
             let Some(from) = sender(&m.from.email).filter(|_| opened.is_none() && !in_junk(app, m)) else { return };
-            if !vouched(app.session.mailbox.account(m.account), m) {
+            if !vouched_here(app, m) {
                 // The bar already says a remembered sender is asked first: nothing more to say.
                 if sender_remembered(&app.ui, &m.from.email) || domain_remembered(&app.ui, &m.from.email) {
                     return;
