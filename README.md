@@ -1,3 +1,16 @@
+> ## This build: MailCraft with our additions
+>
+> This is the `additions` branch: the latest MailCraft release (now 0.18.0) with changes of our own, each a small commit on top of the release tag. It is based on MailCraft, not made or endorsed by UCS Labs.
+>
+> - **Drag files out of the window** ([#626](https://github.com/UCSLabs/mailcraft/issues/626)): drag attachments, or messages as `.eml` files, from MailCraft to the desktop, a file manager or an upload field, on Windows, Wayland and X11; up to 25 messages and 128 MiB at a time. Wayland uses our winit fork (`vvaltson/winit`), and upstream's own Windows-only message drag is turned off in favour of this one.
+> - **Your signature's pictures on the web are shown** in a message you write and in File › Signatures, instead of stand-ins.
+> - **Pictures in your own sent mail**: a sender or domain whose pictures you always download now counts for the messages in Sent Items that you sent from that account, so they no longer ask again after every start.
+> - **Signatures in tables keep their lines**: with View › Zoom above 100 %, the widths a message gives its tables grow with the text; and in a narrow reading pane a logo column gets smaller before the text beside it wraps.
+> - **A light page while writing** ([#634](https://github.com/UCSLabs/mailcraft/issues/634)): with File › Options › "Show messages on a light background in the dark theme", the message you write, the original under a reply and File › Signatures are on the light page too.
+> - **No UCS Labs mark**: About says "Based on MailCraft, with changes of our own; not made or endorsed by UCS Labs." (see `TRADEMARKS.md`).
+>
+> **Installing on Windows:** install the `.msi` with `msiexec /i mailcraft-<version>-additions-windows-x64.msi DISABLEAUTOMATICUPDATES=1`. The built-in updater offers plain upstream releases, which have none of these changes.
+
 <div align="center">
 
 # MailCraft
