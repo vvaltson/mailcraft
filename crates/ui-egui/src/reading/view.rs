@@ -379,9 +379,9 @@ pub fn doc_where(ctx: &egui::Context, message: &Arc<Message>, place: Place, can_
 /// message whose blocks are made before the body is: the room less the body's margins, and the
 /// page's theme (light on a light page, [`on_light_page`]). [`show`] then fits the blocks to the
 /// width it really lays out at.
-pub fn env_of(app: &MailApp, ui: &Ui, place: Place) -> Env {
+pub fn env_of(app: &MailApp, ui: &Ui) -> Env {
     let width = (ui.available_width() - BODY_MARGINS).min(super::MAX_TEXT_WIDTH);
-    Env::for_pane(width, Tokens::get(ui.ctx()).dark && !on_light_page(app, place))
+    Env::for_pane(width, Tokens::get(ui.ctx()).dark && !on_light_page(app))
 }
 
 /// The left and right margins of the body, which the room it is laid out in is less than the pane.
@@ -461,7 +461,7 @@ pub fn doc_shown(ctx: &egui::Context, message: &Arc<Message>, place: Place, can_
 /// as they have come.
 pub fn show(app: &mut MailApp, ui: &mut Ui, message: &Arc<Message>, place: Place, access: Access) {
     let ctx = ui.ctx().clone();
-    let light = on_light_page(app, place);
+    let light = on_light_page(app);
     let t = if light { Tokens::light() } else { Tokens::get(&ctx) };
     // In steps of a few points, so that dragging the pane's edge does not lay a long message out
     // again for every pixel.
@@ -618,17 +618,23 @@ fn wheel_zoom(app: &mut MailApp, ui: &Ui) {
 }
 
 /// Whether a message's body is shown on a light page in the light theme's colours, whatever the
-/// window's theme: the owner asked for it, and it is a message being read (not the original
-/// under a reply being written, nor File › Signatures' sample).
-pub fn on_light_page(app: &MailApp, place: Place) -> bool {
-    app.ui.light_messages && matches!(place, Place::Pane | Place::Window(_))
+/// window's theme: the owner asked for it. Every body is: one being read, one being written and
+/// the original under it, and a signature, in a message and in File › Signatures.
+pub fn on_light_page(app: &MailApp) -> bool {
+    app.ui.light_messages
+}
+
+/// The colours text being written is drawn in: the light theme's on a light page
+/// ([`on_light_page`]), else the window's own.
+pub fn page_tokens(app: &MailApp, ctx: &egui::Context) -> Tokens {
+    if on_light_page(app) { Tokens::light() } else { Tokens::get(ctx) }
 }
 
 /// What the body scrolls on: the light theme's page when [`on_light_page`] (the edges of the
 /// scrolling fade to it too), with the light theme's visuals in `ui` for what egui draws on it,
 /// its scroll bars; else the window's own.
-pub fn page(app: &MailApp, place: Place, ui: &mut Ui) -> egui::Frame {
-    if !on_light_page(app, place) {
+pub fn page(app: &MailApp, ui: &mut Ui) -> egui::Frame {
+    if !on_light_page(app) {
         return egui::Frame::NONE;
     }
     *ui.visuals_mut() = ui.ctx().style_of(egui::Theme::Light).visuals.clone();

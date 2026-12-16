@@ -1118,8 +1118,7 @@ fn messages_can_stay_light_in_the_dark_theme() {
     assert_eq!(harness.state_mut().execute("ui.lightMessages", json!({"value": true})).unwrap()["value"], true);
     assert_eq!(colours(&mut harness), light);
     assert!(harness.ctx.global_style().visuals.dark_mode, "the window stays dark");
-    assert!(super::view::on_light_page(harness.state(), Place::Pane) && super::view::on_light_page(harness.state(), Place::Window(1)));
-    assert!(!super::view::on_light_page(harness.state(), Place::Quote) && !super::view::on_light_page(harness.state(), Place::Preview));
+    assert!(super::view::on_light_page(harness.state()));
 
     // The page is painted light under the body in the pane, and in a message's own window.
     assert_eq!(light_pages(&harness).len(), 1);
@@ -1163,10 +1162,10 @@ fn a_layout_begun_before_the_light_page_goes_on_in_its_colours() {
     assert_eq!(inks, (true, std::collections::HashSet::from([Tokens::light().text])));
 }
 
-/// With messages kept light in the dark theme, what the owner writes keeps the window's colours:
-/// the original under a reply being written and File › Signatures' sample are laid out dark.
+/// With messages kept light in the dark theme, what the owner writes is on the light page too: the
+/// message being written, the original under it and File › Signatures' sample.
 #[test]
-fn the_owners_own_text_keeps_the_windows_colours() {
+fn the_owners_own_text_is_on_the_light_page_too() {
     let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0), Services::default());
     app.autosave = false;
     app.execute("ui.theme", json!({"value": "dark"})).unwrap();
@@ -1189,10 +1188,16 @@ fn the_owners_own_text_keeps_the_windows_colours() {
         .unwrap_or_else(|| panic!("nothing is laid out at {place:?}"))
     };
     let quote = inks(&harness, Place::Quote, id);
-    assert!(quote.contains(&Tokens::dark().text) && !quote.contains(&Tokens::light().text), "{quote:?}");
+    assert!(quote.contains(&Tokens::light().text) && !quote.contains(&Tokens::dark().text), "{quote:?}");
+    // The reply being written is on a light page of its own; not once the switch is off.
+    assert_eq!(light_pages(&harness).len(), 1);
+    harness.state_mut().execute("ui.lightMessages", json!({"value": false})).unwrap();
+    harness.run_steps(4);
+    assert_eq!(light_pages(&harness).len(), 0);
+    harness.state_mut().execute("ui.lightMessages", json!({"value": true})).unwrap();
     harness.state_mut().execute("ui.backstage", json!({"value": true, "page": "signatures"})).unwrap();
     harness.run_steps(4);
-    assert_eq!(inks(&harness, Place::Preview, 0), std::collections::HashSet::from([Tokens::dark().text]));
+    assert_eq!(inks(&harness, Place::Preview, 0), std::collections::HashSet::from([Tokens::light().text]));
 }
 
 /// On a light page in a dark window the body's scroll bar is the light theme's, not the dark

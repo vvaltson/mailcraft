@@ -1059,7 +1059,8 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
     // Once a frame, as the reading pane does: what the threads brought in is taken in and given
     // to egui, so a font chosen here is drawn in a frame or two.
     crate::fonts::tick(&ctx);
-    let t = Tokens::get(&ctx);
+    // On the light page when messages are shown on one, as what is read is.
+    let t = crate::reading::page_tokens(app, &ctx);
     let id = which.id(app);
     ctx.data_mut(|d| d.insert_temp(id.with(BODY), true));
     let width = ui.available_width().max(40.0);

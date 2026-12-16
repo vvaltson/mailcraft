@@ -444,7 +444,7 @@ fn rich(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         });
     });
     basic_text(app, ui, &look);
-    egui::Frame::NONE.fill(t.surface).stroke(egui::Stroke::new(1.0, t.border)).inner_margin(10.0).show(ui, |ui| {
+    sheet(app, ui, t, |app, ui| {
         ui.set_min_height(150.0);
         editor::show_doc(app, ui, Which::Signature, 130.0, false);
     });
@@ -645,7 +645,7 @@ fn preview(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     };
     egui::CollapsingHeader::new(tl!("Preview")).default_open(true).show(ui, |ui| {
         ui.label(egui::RichText::new(tl!("As recipients see it")).font(regular(11.5)).color(t.text_dim));
-        egui::Frame::NONE.fill(t.surface).stroke(egui::Stroke::new(1.0, t.border)).inner_margin(10.0).show(ui, |ui| {
+        sheet(app, ui, t, |app, ui| {
             // Its own scrolling area, so that what it senses (selecting its text) stays inside it.
             egui::ScrollArea::vertical().id_salt("signature_preview").max_height(320.0).auto_shrink([false, true]).show(ui, |ui| {
                 crate::reading::show_signature(app, ui, &message, crate::reading::Place::Preview);
@@ -778,6 +778,15 @@ fn defaults(app: &mut MailApp, ui: &mut Ui, names: &[String]) {
 /// A caption in a cell of fixed width, at the right edge of it, so the fields after it line up (Hebrew).
 fn label_cell(ui: &mut Ui, text: &str) {
     ui.allocate_ui_with_layout(vec2(150.0, 22.0), egui::Layout::top_down(egui::Align::Max), |ui| ui.label(text));
+}
+
+/// A box a signature is written or shown in: on the light page when messages are shown on one
+/// ([`crate::reading::page`]), as it is in a message; else on the window's surface.
+fn sheet(app: &mut MailApp, ui: &mut Ui, t: &Tokens, add: impl FnOnce(&mut MailApp, &mut Ui)) {
+    ui.scope(|ui| {
+        let fill = crate::reading::page_tokens(app, ui.ctx()).surface;
+        crate::reading::page(app, ui).fill(fill).stroke(egui::Stroke::new(1.0, t.border)).inner_margin(10.0).show(ui, |ui| add(app, ui));
+    });
 }
 
 #[cfg(test)]

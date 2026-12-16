@@ -89,6 +89,7 @@ pub use select::Selections;
 pub(crate) use select::{inspect as selection_inspect, scroll_of, select_all_params};
 pub(crate) use signature::row_seal as signature_seal;
 pub(crate) use view::char_at;
+pub(crate) use view::{page, page_tokens};
 pub(crate) use warnings::row_mark as warning_mark;
 
 use crate::theme::{Tokens, paint_clipped, regular, semibold};
@@ -143,7 +144,7 @@ pub fn show_file_message(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place
     let ctx = ui.ctx().clone();
     remote::tick(app, &ctx);
     select::begin(app, ui, m, place, true);
-    let doc = view::doc_shown(&ctx, m, place, false, view::env_of(app, ui, place));
+    let doc = view::doc_shown(&ctx, m, place, false, view::env_of(app, ui));
     let access = Access::Blocked;
     ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
     header(app, ui, m, place, |app, ui, t| {
@@ -155,7 +156,7 @@ pub fn show_file_message(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place
     });
     let room = ui.available_rect_before_wrap().intersect(ui.clip_rect());
     ui.scope_builder(egui::UiBuilder::new().max_rect(room), |ui| {
-        view::page(app, place, ui).show(ui, |ui| {
+        view::page(app, ui).show(ui, |ui| {
             egui::ScrollArea::both().auto_shrink([false, false]).id_salt(("body", place)).show(ui, |ui| {
                 egui::Frame::NONE.inner_margin(egui::Margin { left: 20, right: 20, top: 12, bottom: 24 }).show(ui, |ui| {
                     view::show(app, ui, m, place, access);
@@ -248,7 +249,7 @@ pub fn show_message(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Pla
     let m = opened.as_ref().unwrap_or(m);
     remote::tick(app, &ctx);
     select::begin(app, ui, m, place, true);
-    let doc = view::doc_shown(&ctx, m, place, remote::available(app, m), view::env_of(app, ui, place));
+    let doc = view::doc_shown(&ctx, m, place, remote::available(app, m), view::env_of(app, ui));
     let access = if doc.remote.is_empty() { Access::Blocked } else { remote::access(app, m) };
     // Asked for: what has not come yet is sent for, while the message is on screen.
     let progress = if access == Access::Allowed { remote::want(app, &ctx, m, &doc) } else { remote::Progress::default() };
@@ -305,7 +306,7 @@ pub fn show_message(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Pla
     // header too wide for a narrow pane must not make the text run out of sight with it.
     let room = ui.available_rect_before_wrap().intersect(ui.clip_rect());
     ui.scope_builder(egui::UiBuilder::new().max_rect(room), |ui| {
-        view::page(app, place, ui).show(ui, |ui| {
+        view::page(app, ui).show(ui, |ui| {
             // Sideways too: a data table is never squeezed below its words, so a wide one scrolls.
             egui::ScrollArea::both().auto_shrink([false, false]).id_salt(("body", m.id)).show(ui, |ui| {
                 egui::Frame::NONE.inner_margin(egui::Margin { left: 20, right: 20, top: 12, bottom: 24 }).show(ui, |ui| {
@@ -419,7 +420,7 @@ pub(crate) fn show_quote(app: &mut MailApp, ui: &mut Ui) {
     let Some(m) = quote_message(app, &ctx) else { return };
     remote::tick(app, &ctx);
     select::begin(app, ui, &m, Place::Quote, true);
-    let doc = view::doc_shown(&ctx, &m, Place::Quote, remote::available(app, &m), view::env_of(app, ui, Place::Quote));
+    let doc = view::doc_shown(&ctx, &m, Place::Quote, remote::available(app, &m), view::env_of(app, ui));
     // A quote whose original isn't known (a reopened draft, an original since deleted) has no
     // folder or sender to judge by: it never fetches anything.
     let known = app.session.compose.as_ref().and_then(|c| c.source).is_some_and(|id| app.session.mailbox.messages.contains_key(&id));
@@ -508,7 +509,7 @@ pub(crate) fn show_signature(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, p
     };
     if access == Access::Allowed {
         let ctx = ui.ctx().clone();
-        let doc = view::doc_shown(&ctx, m, place, true, view::env_of(app, ui, place));
+        let doc = view::doc_shown(&ctx, m, place, true, view::env_of(app, ui));
         remote::want(app, &ctx, m, &doc);
     }
     view::show(app, ui, m, place, access);
