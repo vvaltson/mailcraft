@@ -437,6 +437,12 @@ struct Cx<'a> {
 }
 
 impl Cx<'_> {
+    /// A width the message gives in pixels, as much larger as the zoom makes its text: what was
+    /// laid out to fit stays fitting.
+    fn px(&self, w: u16) -> f32 {
+        f32::from(w) * self.zoom
+    }
+
     fn push(&mut self, rect: Rect, kind: ItemKind) {
         self.right = self.right.max(rect.max.x);
         self.items.push(Item { rect, kind, seg: NO_SEG });
@@ -1403,7 +1409,7 @@ fn boxes_line(cx: &mut Cx<'_>, run: &[Block], x: f32, y: f32, width: f32, paper:
         let line = (width - clear).max(MIN_CELL.min(width));
         // The width it asks for, and the room `table_block` is given (a share is of the line).
         let (asked, room) = match table.width {
-            Some(Length::Px(w)) => (f32::from(w).min(line), f32::from(w).min(line)),
+            Some(Length::Px(w)) => (cx.px(w).min(line), cx.px(w).min(line)),
             Some(Length::Percent(p)) => (line * f32::from(p.min(100)) / 100.0, line),
             None => {
                 let extent = if depth >= MAX_NESTING { Extent { min: MIN_WIDTH, max: line } } else { table_extent(cx, table, depth) };
@@ -1761,7 +1767,7 @@ fn columns(cx: &mut Cx<'_>, table: &Table, grid: &Grid<'_>, depth: usize) -> Col
         let floor = if pictures { min } else { max };
         match placed.cell.width {
             Some(Length::Px(w)) => {
-                max = f32::from(w).max(min);
+                max = cx.px(w).max(min);
                 if let Some(fixed) = out.fixed.get_mut(placed.col) {
                     *fixed = true;
                 }
@@ -1805,7 +1811,7 @@ fn columns(cx: &mut Cx<'_>, table: &Table, grid: &Grid<'_>, depth: usize) -> Col
 }
 
 /// A fixed-width, one-column wrapper makes room for a wider fixed-width table in its cell.
-fn nested_table_width(table: &Table, grid: &Grid<'_>) -> f32 {
+fn nested_table_width(table: &Table, grid: &Grid<'_>, zoom: f32) -> f32 {
     if grid.columns != 1 || !matches!(table.width, Some(Length::Px(_))) {
         return 0.0;
     }
@@ -1816,7 +1822,7 @@ fn nested_table_width(table: &Table, grid: &Grid<'_>) -> f32 {
             let pad = padding(table, ruled, placed.cell).across();
             placed.cell.blocks.iter().filter_map(move |block| match &block.kind {
                 BlockKind::Table(inner) => match inner.width {
-                    Some(Length::Px(width)) => Some(f32::from(width) + pad),
+                    Some(Length::Px(width)) => Some(f32::from(width) * zoom + pad),
                     _ => None,
                 },
                 _ => None,
@@ -1840,7 +1846,7 @@ fn table_extent(cx: &mut Cx<'_>, table: &Table, depth: usize) -> Extent {
     // A percentage sets the drawn width once there is a containing width. It doesn't make
     // the table's contents wider when measuring an auto-sized parent.
     if let Some(Length::Px(w)) = table.width {
-        extent.max = f32::from(w).max(extent.min).max(nested_table_width(table, &grid));
+        extent.max = cx.px(w).max(extent.min).max(nested_table_width(table, &grid, cx.zoom));
     }
     Extent { min: extent.min.min(WIDE), max: extent.max.clamp(extent.min.min(WIDE), WIDE) }
 }
@@ -1851,13 +1857,13 @@ fn column_widths(cx: &mut Cx<'_>, table: &Table, grid: &Grid<'_>, room: f32, dep
     let n = grid.columns;
     let between = gaps(table).x * n.saturating_sub(1) as f32;
     let asked = match table.width {
-        Some(Length::Px(w)) => Some(f32::from(w).min(room)),
+        Some(Length::Px(w)) => Some(cx.px(w).min(room)),
         Some(Length::Percent(p)) => Some(room * f32::from(p.min(100)) / 100.0),
         None => None,
     };
     // Other one-column tables with a given width still need no content measurement.
     if let (1, Some(width)) = (n, asked) {
-        let width = width.max(nested_table_width(table, grid).min(room)).max(MIN_CELL.min(room));
+        let width = width.max(nested_table_width(table, grid, cx.zoom).min(room)).max(MIN_CELL.min(room));
         return Some((vec![width], width));
     }
     let mut columns = columns(cx, table, grid, depth);
